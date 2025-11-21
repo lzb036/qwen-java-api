@@ -1,0 +1,17 @@
+<script>
+    // 建立SSE连接
+    const eventSource = new EventSource('/mqtt/subscribe');
+
+    eventSource.onmessage = function(event) {
+        console.log('Message from server:', event.data);
+        document.getElementById('mqtt-message').innerText = event.data; // 更新消息显示
+    };
+
+    eventSource.onerror = function(error) {
+        console.error('EventSource error:', error);
+    };
+</script>
+
+<div>
+    最新的MQTT消息: <span id="mqtt-message"></span>
+</div>

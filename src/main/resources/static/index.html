@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8"> <!-- 确保使用 UTF-8 编码 -->
+        <title>Chat Application</title>
+    </head>
+    <body>
+        <h1>Chat Application</h1>
+        <input type="text" id="message" placeholder="Enter your message">
+        <button onclick="sendMessage()">Send</button>
+        <button onclick="endConversation()">End Conversation</button> <!-- 新增的按钮 -->
+        <div id="chat"></div>
+
+        <script>
+            let eventSource; // 将 eventSource 定义在全局作用域
+
+            function sendMessage() {
+                const message = document.getElementById('message').value;
+                fetch('http://localhost:8080/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ userInput: message })  // 确保字段名为 userInput
+                })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok ' + response.statusText);
+                        }
+                        // 不再尝试解析响应
+                        console.log('Message sent successfully');
+                        // 重新启动 EventSource 连接
+                        startStream();
+                    })
+                    .catch((error) => {
+                        console.error('Error:', error);
+                    });
+            }
+
+            function startStream() {
+                if (eventSource) {
+                    eventSource.close();  // 关闭已有的连接
+                }
+                eventSource = new EventSource('http://localhost:8080/chat/stream');
+                let combinedText = '';  // 用于拼接消息的变量
+
+                eventSource.onmessage = function(event) {
+                    const data = JSON.parse(event.data);  // 将事件数据解析为对象
+                    const messageContent = data.output.choices[0].message.content;  // 获取消息内容
+
+                    combinedText += messageContent;  // 拼接新消息
+                    document.getElementById('chat').textContent = combinedText;  // 更新展示内容
+                };
+
+                eventSource.onerror = function() {
+                    eventSource.close();  // 关闭连接
+                };
+            }
+
+            function endConversation() {
+                if (eventSource) {
+                    eventSource.close();  // 关闭连接
+                    eventSource = null;  // 清除 eventSource 对象
+                    console.log('Conversation ended.');
+                }
+
+                fetch('http://localhost:8080/chat/end', {
+                    method: 'GET'
+                })
+                    .then(response => response.text())
+                    .then(data => {
+                        console.log(data);
+                        document.getElementById('message').value=""
+                        document.getElementById('chat').textContent = '';
+                        alert("本次对话结束"); // 使用 alert 显示对话结束消息
+                    })
+                    .catch((error) => {
+                        console.error('Error:', error);
+                    });
+            }
+
+            startStream();  // 页面加载时启动 EventSource 连接
+        </script>
+    </body>
+</html>

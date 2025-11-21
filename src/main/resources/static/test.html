@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>Title</title>
+    </head>
+    <body>
+
+        最新的MQTT消息: <span id="mqtt-message"></span>
+
+
+        <script>
+            const connectSSE = () => {
+                const eventSource = new EventSource('/mqtt/subscribe');
+
+                eventSource.onmessage = function(event) {
+                    console.log('Message from server:', event.data);
+                    document.getElementById('mqtt-message').innerText = event.data; // 更新消息显示
+                };
+
+                eventSource.onerror = function(error) {
+                    console.error('EventSource error:', error);
+                    eventSource.close();  // 关闭当前连接
+                    // 重新连接
+                    setTimeout(connectSSE, 5000);  // 每5秒尝试重新连接
+                };
+            };
+
+            // 初始连接
+            connectSSE();
+
+        </script>
+
+    </body>
+</html>
